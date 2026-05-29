@@ -41,3 +41,16 @@ model EmployeeSalaryHistory {
   @@index([employeeId, effectiveFrom])
   @@index([employeeId, effectiveTo])
 }
+
+model PayrollRun {
+  id          String   @id @default(cuid())
+  periodMonth Int
+  periodYear  Int
+  status      String   @default("queued")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([periodYear, periodMonth])
+  @@index([status, createdAt])
+}
