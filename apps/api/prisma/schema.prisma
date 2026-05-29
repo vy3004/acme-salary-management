@@ -18,7 +18,24 @@ model Employee {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  salaryHistory EmployeeSalaryHistory[]
+
   @@index([department])
   @@index([name])
   @@index([baseSalary])
+}
+
+model EmployeeSalaryHistory {
+  id           String   @id @default(cuid())
+  employeeId   String
+  employee     Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  baseSalary   Int
+  currency     String
+  effectiveFrom DateTime
+  effectiveTo  DateTime?
+  changeReason String?
+  createdAt    DateTime @default(now())
+
+  @@index([employeeId, effectiveFrom])
+  @@index([employeeId, effectiveTo])
 }
