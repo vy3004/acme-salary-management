@@ -6,7 +6,8 @@ export class AppError extends Error {
     public readonly statusCode: number,
     public readonly code: string,
     message: string,
-    public readonly details?: Array<{ path: string; message: string }>
+    public readonly details?: Array<{ path: string; message: string }>,
+    public readonly meta?: Record<string, unknown>
   ) {
     super(message);
     this.name = 'AppError';

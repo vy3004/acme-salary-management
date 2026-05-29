@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { getEmployeeById, listEmployees, updateEmployee } from './employee.service';
+import { listEmployees, updateEmployee } from './employee.service';
 import { employeeListQuerySchema } from './employee.query.schema';
 import {
   employeeExists,
@@ -83,24 +83,6 @@ export async function registerEmployeeRoutes(app: FastifyInstance) {
       return sendError(reply, zodValidationError(parsed.error));
     }
 
-    try {
-      return await updateEmployee(employeeId, parsed.data);
-    } catch (error) {
-      if (error instanceof AppError && error.statusCode === 409) {
-        const current = await getEmployeeById(employeeId);
-
-        return reply.status(409).send({
-          code: 'CONFLICT',
-          message: error.message,
-          ...(current ? { latest: current } : {})
-        });
-      }
-
-      if (error instanceof AppError) {
-        return sendError(reply, error);
-      }
-
-      throw error;
-    }
+    return updateEmployee(employeeId, parsed.data);
   });
 }

@@ -64,13 +64,19 @@ export async function updateEmployee(
   });
 
   if (result.count === 0) {
-    const latest = await prisma.employee.findUnique({ where: { id } });
-    throw new AppError(409, 'CONFLICT', 'Entity has been modified by another user', [
-      {
-        path: 'expectedVersion',
-        message: `expected ${expectedVersion} but current is ${latest?.version ?? 'unknown'}`
-      }
-    ]);
+    const latest = await getEmployeeById(id);
+    throw new AppError(
+      409,
+      'CONFLICT',
+      'Entity has been modified by another user',
+      [
+        {
+          path: 'expectedVersion',
+          message: `expected ${expectedVersion} but current is ${latest?.version ?? 'unknown'}`
+        }
+      ],
+      latest ? { latest } : undefined
+    );
   }
 
   const updated = await prisma.employee.findUniqueOrThrow({ where: { id } });
