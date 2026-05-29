@@ -1,0 +1,9 @@
+docs/superpowers/
+node_modules/
+.pnpm-store/
+.turbo/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
