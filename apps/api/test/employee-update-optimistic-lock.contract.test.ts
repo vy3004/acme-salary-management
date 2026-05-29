@@ -1,20 +1,33 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
+import { PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 
 let app: FastifyInstance;
 let employeeId: string;
+const prisma = new PrismaClient();
 
 beforeAll(async () => {
   const { buildApp } = await import('../src/app');
   app = await buildApp();
   await app.ready();
 
-  const list = await request(app.server).get('/employees?page=1&size=1');
-  employeeId = list.body.data[0]?.id;
+  // Create a fresh employee with known version=1 for deterministic tests
+  const created = await prisma.employee.create({
+    data: {
+      name: 'OCC Test User',
+      email: `occ-test-${Date.now()}@acme.test`,
+      department: 'Engineering',
+      baseSalary: 1000,
+      currency: 'USD'
+    }
+  });
+  employeeId = created.id;
 });
 
 afterAll(async () => {
+  await prisma.employee.deleteMany({ where: { id: employeeId } });
+  await prisma.$disconnect();
   await app.close();
 });
 

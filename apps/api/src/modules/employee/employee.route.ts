@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { listEmployees } from './employee.service';
+import { getEmployeeById, listEmployees, updateEmployee } from './employee.service';
 import { employeeListQuerySchema } from './employee.query.schema';
 import {
   employeeExists,
@@ -16,6 +16,12 @@ const employeeSalaryHistoryQuerySchema = z.object({
     .optional()
     .transform((value) => value === 'true'),
   at: z.string().date().optional()
+});
+
+const patchBodySchema = z.object({
+  department: z.string().trim().min(1).optional(),
+  name: z.string().trim().min(1).optional(),
+  expectedVersion: z.number().int().min(1)
 });
 
 export async function registerEmployeeRoutes(app: FastifyInstance) {
@@ -66,5 +72,35 @@ export async function registerEmployeeRoutes(app: FastifyInstance) {
     }
 
     return getSalaryHistory(employeeId);
+  });
+
+  app.patch('/employees/:employeeId', async (request, reply) => {
+    const params = request.params as { employeeId?: string };
+    const employeeId = params.employeeId ?? '';
+
+    const parsed = patchBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return sendError(reply, zodValidationError(parsed.error));
+    }
+
+    try {
+      return await updateEmployee(employeeId, parsed.data);
+    } catch (error) {
+      if (error instanceof AppError && error.statusCode === 409) {
+        const current = await getEmployeeById(employeeId);
+
+        return reply.status(409).send({
+          code: 'CONFLICT',
+          message: error.message,
+          ...(current ? { latest: current } : {})
+        });
+      }
+
+      if (error instanceof AppError) {
+        return sendError(reply, error);
+      }
+
+      throw error;
+    }
   });
 }

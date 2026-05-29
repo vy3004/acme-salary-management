@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import type { EmployeeListQuery } from './employee.query.schema';
+import { AppError } from '../../lib/error';
 
 export async function listEmployees(params: EmployeeListQuery) {
   const where: Prisma.EmployeeWhereInput = {
@@ -38,4 +39,55 @@ export async function listEmployees(params: EmployeeListQuery) {
       total
     }
   };
+}
+
+export async function updateEmployee(
+  id: string,
+  data: { department?: string; name?: string; expectedVersion: number }
+) {
+  const existing = await prisma.employee.findUnique({ where: { id } });
+  if (!existing) {
+    throw new AppError(404, 'NOT_FOUND', 'Employee not found');
+  }
+
+  const { expectedVersion, ...updateFields } = data;
+
+  const result = await prisma.employee.updateMany({
+    where: {
+      id,
+      version: expectedVersion
+    },
+    data: {
+      ...updateFields,
+      version: { increment: 1 }
+    }
+  });
+
+  if (result.count === 0) {
+    const latest = await prisma.employee.findUnique({ where: { id } });
+    throw new AppError(409, 'CONFLICT', 'Entity has been modified by another user', [
+      {
+        path: 'expectedVersion',
+        message: `expected ${expectedVersion} but current is ${latest?.version ?? 'unknown'}`
+      }
+    ]);
+  }
+
+  const updated = await prisma.employee.findUniqueOrThrow({ where: { id } });
+  return updated;
+}
+
+export async function getEmployeeById(id: string) {
+  return prisma.employee.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      department: true,
+      baseSalary: true,
+      currency: true,
+      version: true
+    }
+  });
 }
