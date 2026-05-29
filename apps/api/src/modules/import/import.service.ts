@@ -104,6 +104,27 @@ export async function importCsv(csv: string): Promise<ImportResult> {
     return { ok: false, errors: allErrors };
   }
 
+  // Check for duplicate emails within the same payload
+  const seen = new Map<string, number>();
+
+  for (let i = 0; i < validRows.length; i++) {
+    const email = validRows[i]!.email;
+
+    if (seen.has(email)) {
+      return {
+        ok: false,
+        errors: [
+          {
+            path: `row.${i}.email`,
+            message: `Duplicate email in payload (also at row ${seen.get(email)})`
+          }
+        ]
+      };
+    }
+
+    seen.set(email, i);
+  }
+
   // Upsert valid rows in transaction
   let created = 0;
   let updated = 0;
