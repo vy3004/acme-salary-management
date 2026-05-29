@@ -25,3 +25,26 @@ export async function getPayrollRunById(id: string) {
 
   return run;
 }
+
+export async function processPayrollRun(id: string, mode: 'success' | 'fail') {
+  const run = await prisma.payrollRun.findUnique({ where: { id } });
+
+  if (!run) {
+    throw new AppError(404, 'NOT_FOUND', 'Payroll run not found');
+  }
+
+  if (run.status !== 'queued') {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Can only process a queued payroll run', [
+      { path: 'id', message: `Expected status 'queued' but found '${run.status}'` }
+    ]);
+  }
+
+  const updated = await prisma.payrollRun.update({
+    where: { id },
+    data: {
+      status: mode === 'success' ? 'done' : 'failed'
+    }
+  });
+
+  return updated;
+}
