@@ -108,4 +108,61 @@ describe('POST /employees/import — contract', () => {
     expect(employee?.department).toBe('Platform');
     expect(employee?.baseSalary).toBe(2600);
   });
+
+  it('returns 400 when csv header is invalid', async () => {
+    const csv = 'fullName,email,department,baseSalary,currency\nJohn,john@acme.test,Engineering,1000,USD';
+
+    const res = await request(app.server)
+      .post('/employees/import')
+      .set('content-type', 'text/csv')
+      .send(csv);
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+    expect(res.body.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: 'csv.header' })
+      ])
+    );
+  });
+
+  it('returns 400 when csv has no data rows', async () => {
+    const csv = 'name,email,department,baseSalary,currency';
+
+    const res = await request(app.server)
+      .post('/employees/import')
+      .set('content-type', 'text/csv')
+      .send(csv);
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+    expect(res.body.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: 'csv' })
+      ])
+    );
+  });
+
+  it('returns 400 when csv contains duplicate emails in same payload', async () => {
+    const duplicateEmail = `import.${runId}.duplicate@acme.test`;
+    cleanupEmails.push(duplicateEmail);
+
+    const csv = buildCsv([
+      ['Duplicate One', duplicateEmail, 'Engineering', '1500', 'USD'],
+      ['Duplicate Two', duplicateEmail, 'HR', '1600', 'USD']
+    ]);
+
+    const res = await request(app.server)
+      .post('/employees/import')
+      .set('content-type', 'text/csv')
+      .send(csv);
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+    expect(res.body.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: expect.stringContaining('row.') })
+      ])
+    );
+  });
 });
