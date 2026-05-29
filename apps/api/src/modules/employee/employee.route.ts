@@ -1,16 +1,16 @@
 import type { FastifyInstance } from 'fastify';
 import { listEmployees } from './employee.service';
+import { employeeListQuerySchema } from './employee.query.schema';
+import { zodValidationError, sendError } from '../../lib/error';
 
 export async function registerEmployeeRoutes(app: FastifyInstance) {
-  app.get('/employees', async (request) => {
-    const query = request.query as { page?: string; size?: string };
+  app.get('/employees', async (request, reply) => {
+    const parsed = employeeListQuerySchema.safeParse(request.query);
 
-    const page = Number.parseInt(query.page ?? '1', 10);
-    const size = Number.parseInt(query.size ?? '20', 10);
+    if (!parsed.success) {
+      return sendError(reply, zodValidationError(parsed.error));
+    }
 
-    return listEmployees({
-      page: Number.isNaN(page) ? 1 : page,
-      size: Number.isNaN(size) ? 20 : size
-    });
+    return listEmployees(parsed.data);
   });
 }

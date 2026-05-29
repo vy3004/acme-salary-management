@@ -9,14 +9,20 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "echo 'no-lint-yet'"
+    "lint": "echo 'no-lint-yet'",
+    "prisma:generate": "prisma generate",
+    "prisma:dbpush": "prisma db push",
+    "prisma:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "fastify": "^5.0.0"
+    "@prisma/client": "^6.16.2",
+    "fastify": "^5.0.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@types/node": "^24.0.13",
     "@types/supertest": "^6.0.3",
+    "prisma": "^6.16.2",
     "supertest": "^7.0.0",
     "tsx": "^4.19.1",
     "typescript": "^5.5.4",

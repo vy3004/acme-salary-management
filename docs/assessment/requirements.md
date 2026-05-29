@@ -36,6 +36,18 @@ These are intentionally excluded to keep scope focused while still proving senio
    - Why not: adds significant state machine and role complexity, not required for core flow validation.
 4. Immutable audit/event store
    - Why not: high-value production feature but not required for proving core product framing in limited timeline.
+5. Full temporal salary history model (effective-dated salary timeline)
+   - Why not in current cut: this adds non-trivial data migration/query complexity. MVP currently keeps single base salary per employee for faster delivery.
+   - Planned senior upgrade: add `EmployeeSalaryHistory` with `effectiveFrom/effectiveTo` to support "salary at time T".
+6. Optimistic concurrency conflict handling for concurrent edits
+   - Why not in current cut: MVP focuses on core payroll flow first.
+   - Planned senior upgrade: add `version` field and 409 conflict contract (`expectedVersion`) to prevent silent overwrite.
+7. Payslip PDF generation/distribution
+   - Why not: output channel concern; core value here is calculation correctness and run management.
+8. Currency FX conversion engine
+   - Why not: kept single-currency per employee in MVP to avoid non-core complexity.
+9. Websocket real-time updates
+   - Why not: polling is sufficient for assignment and simpler to operate.
 5. Payslip PDF generation/distribution
    - Why not: output channel concern; core value here is calculation correctness and run management.
 6. Currency FX conversion engine

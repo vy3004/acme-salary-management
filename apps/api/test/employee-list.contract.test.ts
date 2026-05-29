@@ -117,6 +117,30 @@ describe('GET /employees — contract', () => {
     }
   });
 
+  it('returns 400 for invalid page', async () => {
+    const res = await request(app.server).get('/employees?page=0&size=20');
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+    expect(Array.isArray(res.body.details)).toBe(true);
+  });
+
+  it('returns 400 for invalid size', async () => {
+    const res = await request(app.server).get('/employees?page=1&size=999');
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+    expect(Array.isArray(res.body.details)).toBe(true);
+  });
+
+  it('returns 400 for invalid sortBy', async () => {
+    const res = await request(app.server).get('/employees?sortBy=invalidField&sortOrder=asc');
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+    expect(Array.isArray(res.body.details)).toBe(true);
+  });
+
   it('each employee has required fields', async () => {
     const res = await request(app.server).get('/employees?page=1&size=20');
 
