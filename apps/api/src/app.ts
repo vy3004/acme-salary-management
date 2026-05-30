@@ -4,6 +4,7 @@ import { registerHealthRoute } from './modules/health/health.route';
 import { registerPayrollRunRoutes } from './modules/payroll/payroll-run.route';
 import type { PayrollRunQueue } from './modules/payroll/payroll-run.queue';
 import { registerCompensationScenarioRoute } from './modules/payroll/compensation-scenario.route';
+import { registerPayrollSummaryRoute } from './modules/report/report.route';
 import { registerErrorHandler } from './plugins/error-handler';
 
 class NoopPayrollRunQueue implements PayrollRunQueue {
@@ -38,5 +39,6 @@ export async function buildApp(deps?: { payrollRunQueue?: PayrollRunQueue }) {
   await registerEmployeeRoutes(app);
   await registerPayrollRunRoutes(app, { payrollRunQueue });
   await registerCompensationScenarioRoute(app);
+  await registerPayrollSummaryRoute(app);
   return app;
 }

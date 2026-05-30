@@ -1,18 +1,32 @@
 import { describe, expect, it, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import type { FastifyInstance } from 'fastify';
+import { PrismaClient } from '@prisma/client';
 
-// We keep the test server across all tests in this file
-// and seed data once via a setup helper.
+const prisma = new PrismaClient();
+
 let app: FastifyInstance;
 
 beforeAll(async () => {
   const { buildApp } = await import('../src/app');
   app = await buildApp();
   await app.ready();
+
+  // Seed deterministic employees for search/sort/filter tests
+  await prisma.employee.deleteMany({ where: { email: { contains: 'listtest@' } } });
+
+  await prisma.employee.createMany({
+    data: [
+      { name: 'Jane Smith',   email: 'listtest@jane.com',   department: 'Engineering', country: 'VN', baseSalary: 50000, currency: 'VND' },
+      { name: 'John Doe',     email: 'listtest@john.com',   department: 'Marketing',   country: 'US', baseSalary: 60000, currency: 'USD' },
+      { name: 'Alice Wonder', email: 'listtest@alice.com',  department: 'Engineering', country: 'VN', baseSalary: 70000, currency: 'VND' }
+    ]
+  });
 });
 
 afterAll(async () => {
+  await prisma.employee.deleteMany({ where: { email: { contains: 'listtest@' } } });
+  await prisma.$disconnect();
   await app.close();
 });
 

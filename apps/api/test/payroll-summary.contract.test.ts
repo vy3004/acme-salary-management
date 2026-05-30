@@ -8,17 +8,31 @@ const prisma = new PrismaClient();
 let app: FastifyInstance;
 let runId: string;
 
+const SEED_DEPT = 'SummaryTest';
+const SEED_YEAR = 2099;
+
 beforeAll(async () => {
   const { buildApp } = await import('../src/app');
   app = await buildApp();
   await app.ready();
 
-  await prisma.payrollRun.deleteMany({ where: { periodYear: 2099 } });
+  // Clean only seed data by unique email prefix
+  await prisma.employee.deleteMany({ where: { email: { contains: 'summarytest@' } } });
+  await prisma.payrollRun.deleteMany({ where: { periodYear: SEED_YEAR } });
+
+  // Seed employees with known aggregates
+  await prisma.employee.createMany({
+    data: [
+      { name: 'Alice', email: 'summarytest@alice.com', department: SEED_DEPT, country: 'VN', baseSalary: 30000, currency: 'VND' },
+      { name: 'Bob', email: 'summarytest@bob.com', department: SEED_DEPT, country: 'VN', baseSalary: 50000, currency: 'VND' },
+      { name: 'Charlie', email: 'summarytest@charlie.com', department: SEED_DEPT, country: 'US', baseSalary: 70000, currency: 'USD' }
+    ]
+  });
 
   const created = await prisma.payrollRun.create({
     data: {
       periodMonth: 8,
-      periodYear: 2099,
+      periodYear: SEED_YEAR,
       status: 'done'
     }
   });
@@ -27,7 +41,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma.payrollRun.deleteMany({ where: { periodYear: 2099 } });
+  await prisma.employee.deleteMany({ where: { department: SEED_DEPT } });
+  await prisma.payrollRun.deleteMany({ where: { periodYear: SEED_YEAR } });
   await prisma.$disconnect();
   await app.close();
 });
@@ -37,11 +52,18 @@ describe('Payroll summary API — contract', () => {
     const res = await request(app.server).get(`/payroll-runs/${runId}/summary`);
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       runId,
-      countries: [],
-      departments: []
+      countries: expect.arrayContaining([
+        { country: 'VN', totalBaseSalary: 80000, employeeCount: 2 },
+        { country: 'US', totalBaseSalary: 70000, employeeCount: 1 }
+      ]),
+      departments: expect.arrayContaining([
+        { department: SEED_DEPT, totalBaseSalary: 150000, employeeCount: 3 }
+      ])
     });
+    expect(res.body.countries).toHaveLength(2);
+    expect(res.body.departments).toHaveLength(1);
   });
 
   it('returns 404 when run does not exist', async () => {

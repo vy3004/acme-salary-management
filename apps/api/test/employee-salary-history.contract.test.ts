@@ -1,26 +1,90 @@
 import { describe, expect, it, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import type { FastifyInstance } from 'fastify';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
 
 let app: FastifyInstance;
+let employeeId: string;
 
 beforeAll(async () => {
   const { buildApp } = await import('../src/app');
   app = await buildApp();
   await app.ready();
+
+  // Seed a known employee for deterministic tests
+  await prisma.employee.deleteMany({ where: { email: 'salaryhist@test.com' } });
+
+  const emp = await prisma.employee.create({
+    data: {
+      name: 'Salary Hist User',
+      email: 'salaryhist@test.com',
+      department: 'Engineering',
+      country: 'VN',
+      baseSalary: 40000,
+      currency: 'VND'
+    }
+  });
+
+  employeeId = emp.id;
+
+  // Create salary history records for the seeded employee
+  await prisma.employeeSalaryHistory.deleteMany({ where: { employeeId } });
+
+  await prisma.employeeSalaryHistory.createMany({
+    data: [
+      {
+        employeeId,
+        baseSalary: 30000,
+        currency: 'VND',
+        effectiveFrom: new Date('2023-01-01'),
+        effectiveTo: new Date('2024-12-31'),
+        changeReason: 'Initial'
+      },
+      {
+        employeeId,
+        baseSalary: 40000,
+        currency: 'VND',
+        effectiveFrom: new Date('2025-01-01'),
+        effectiveTo: null,
+        changeReason: 'Raise'
+      }
+    ]
+  });
 });
 
 afterAll(async () => {
+  await prisma.employee.deleteMany({ where: { email: 'salaryhist@test.com' } });
+  await prisma.$disconnect();
   await app.close();
 });
 
 describe('GET /employees/:id/salary-history', () => {
-  let employeeId: string;
-
   beforeAll(async () => {
-    // Get first employee from list
-    const res = await request(app.server).get('/employees?page=1&size=1');
-    employeeId = res.body.data[0]?.id;
+    // Create salary history records for the seeded employee
+    await prisma.employeeSalaryHistory.deleteMany({ where: { employeeId } });
+
+    await prisma.employeeSalaryHistory.createMany({
+      data: [
+        {
+          employeeId,
+          baseSalary: 30000,
+          currency: 'VND',
+          effectiveFrom: new Date('2023-01-01'),
+          effectiveTo: new Date('2024-12-31'),
+          changeReason: 'Initial'
+        },
+        {
+          employeeId,
+          baseSalary: 40000,
+          currency: 'VND',
+          effectiveFrom: new Date('2025-01-01'),
+          effectiveTo: null,
+          changeReason: 'Raise'
+        }
+      ]
+    });
   });
 
   it('returns salary history list with required fields', async () => {
