@@ -4,7 +4,7 @@ Salary Management assessment monorepo.
 
 ## Stack
 - pnpm workspace + turborepo
-- API: Fastify + Prisma + SQLite
+- API: Fastify + Prisma + PostgreSQL (durable deploy)
 - Queue/worker: BullMQ + Redis
 - Validation: Zod
 - Tests: Vitest + Supertest

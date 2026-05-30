@@ -13,6 +13,8 @@
     "prisma:generate": "prisma generate",
     "prisma:dbpush": "prisma db push",
     "prisma:seed": "tsx prisma/seed.ts",
+    "prisma:migrate:dev": "prisma migrate dev",
+    "prisma:migrate:deploy": "prisma migrate deploy",
     "worker:payroll": "tsx src/workers/payroll-run.worker.ts"
   },
   "dependencies": {
