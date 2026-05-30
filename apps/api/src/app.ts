@@ -6,6 +6,7 @@ import type { PayrollRunQueue } from './modules/payroll/payroll-run.queue';
 import { registerCompensationScenarioRoute } from './modules/payroll/compensation-scenario.route';
 import { registerPayrollSummaryRoute } from './modules/report/report.route';
 import { registerErrorHandler } from './plugins/error-handler';
+import { registerRequestTimingPlugin } from './plugins/request-timing';
 
 class NoopPayrollRunQueue implements PayrollRunQueue {
   async enqueue(_runId: string): Promise<void> {}
@@ -35,6 +36,7 @@ export async function buildApp(deps?: { payrollRunQueue?: PayrollRunQueue }) {
   );
 
   await registerErrorHandler(app);
+  await registerRequestTimingPlugin(app);
   await registerHealthRoute(app);
   await registerEmployeeRoutes(app);
   await registerPayrollRunRoutes(app, { payrollRunQueue });

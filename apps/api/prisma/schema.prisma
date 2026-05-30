@@ -27,6 +27,8 @@ model Employee {
   @@index([country])
   @@index([name])
   @@index([baseSalary])
+  @@index([department, name])
+  @@index([department, baseSalary])
 }
 
 model EmployeeSalaryHistory {
