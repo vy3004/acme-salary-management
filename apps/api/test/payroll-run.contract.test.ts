@@ -33,6 +33,17 @@ describe('Payroll run API — contract', () => {
     createdRunId = res.body.id;
   });
 
+  it('creates payroll run and enqueues processing job', async () => {
+    const res = await request(app.server).post('/payroll-runs').send({
+      periodMonth: 5,
+      periodYear: 2030
+    });
+
+    expect(res.status).toBe(202);
+    expect(res.body.status).toBe('queued');
+    expect((app as any).payrollTestQueueEnqueuedRunIds).toContain(res.body.id);
+  });
+
   it('returns status by run id', async () => {
     expect(createdRunId).toBeTruthy();
 
