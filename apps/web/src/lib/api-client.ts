@@ -10,6 +10,20 @@ export type Employee = {
   version: number
 }
 
+export type EmployeeCreateInput = {
+  name: string
+  email: string
+  department: string
+  baseSalary: number
+  currency: string
+}
+
+export type EmployeeUpdateInput = {
+  name?: string
+  department?: string
+  expectedVersion: number
+}
+
 export type EmployeeListResponse = {
   data: Employee[]
   meta: {
@@ -44,6 +58,43 @@ export async function fetchEmployees(params: {
   return response.json() as Promise<EmployeeListResponse>
 }
 
+export async function createEmployee(input: EmployeeCreateInput): Promise<Employee> {
+  const response = await fetch('/api/employees', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to create employee')
+  }
+
+  return response.json() as Promise<Employee>
+}
+
+export async function updateEmployee(employeeId: string, input: EmployeeUpdateInput): Promise<Employee> {
+  const response = await fetch(`/api/employees/${employeeId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to update employee')
+  }
+
+  return response.json() as Promise<Employee>
+}
+
+export async function deleteEmployee(employeeId: string): Promise<void> {
+  const response = await fetch(`/api/employees/${employeeId}`, {
+    method: 'DELETE',
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to delete employee')
+  }
+}
 
 export type PayrollRun = {
   id: string
