@@ -2,70 +2,51 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
+const EMPLOYEE_COUNT = 10_000;
+const BATCH_SIZE = 500;
+const TAG = 'seed10k';
+
+const departments = ['Engineering', 'Marketing', 'Finance', 'HR', 'Operations'];
+const countries = ['VN', 'US', 'SG', 'JP'];
+const currencies: Record<string, string> = {
+  VN: 'VND',
+  US: 'USD',
+  SG: 'SGD',
+  JP: 'JPY'
+};
+
+function buildEmployee(index: number) {
+  const country = countries[index % countries.length]!;
+  const department = departments[index % departments.length]!;
+
+  return {
+    name: `Seed Employee ${index}`,
+    email: `${TAG}-${index}@acme.test`,
+    department,
+    country,
+    baseSalary: 30_000 + (index % 1000) * 10,
+    currency: currencies[country]
+  };
+}
+
 async function main() {
-  await prisma.employeeSalaryHistory.deleteMany();
-  await prisma.employee.deleteMany();
+  await prisma.employeeSalaryHistory.deleteMany({
+    where: { employee: { email: { contains: `${TAG}-` } } }
+  });
 
-  const employees = await Promise.all([
-    prisma.employee.create({
-      data: { name: 'Jane Nguyen', email: 'jane.nguyen@acme.test', department: 'Engineering', baseSalary: 1200, currency: 'USD' }
-    }),
-    prisma.employee.create({
-      data: { name: 'John Tran', email: 'john.tran@acme.test', department: 'Engineering', baseSalary: 1100, currency: 'USD' }
-    }),
-    prisma.employee.create({
-      data: { name: 'Linh Pham', email: 'linh.pham@acme.test', department: 'HR', baseSalary: 1000, currency: 'USD' }
-    }),
-    prisma.employee.create({
-      data: { name: 'Bao Le', email: 'bao.le@acme.test', department: 'Finance', baseSalary: 1300, currency: 'USD' }
-    }),
-    prisma.employee.create({
-      data: { name: 'An Vo', email: 'an.vo@acme.test', department: 'Engineering', baseSalary: 1400, currency: 'USD' }
-    }),
-    prisma.employee.create({
-      data: { name: 'Minh Hoang', email: 'minh.hoang@acme.test', department: 'Marketing', baseSalary: 900, currency: 'USD' }
-    }),
-    prisma.employee.create({
-      data: { name: 'Tuan Bui', email: 'tuan.bui@acme.test', department: 'Engineering', baseSalary: 1500, currency: 'USD' }
-    }),
-    prisma.employee.create({
-      data: { name: 'Trang Do', email: 'trang.do@acme.test', department: 'HR', baseSalary: 950, currency: 'USD' }
-    }),
-    prisma.employee.create({
-      data: { name: 'Khanh Phan', email: 'khanh.phan@acme.test', department: 'Finance', baseSalary: 1250, currency: 'USD' }
-    }),
-    prisma.employee.create({
-      data: { name: 'Quang Dang', email: 'quang.dang@acme.test', department: 'Engineering', baseSalary: 1600, currency: 'USD' }
-    })
-  ]);
+  await prisma.employee.deleteMany({
+    where: { email: { contains: `${TAG}-` } }
+  });
 
-  // Create salary history for each employee
-  for (const emp of employees) {
-    const pastDate = new Date('2025-01-01');
-    const pastSalary = Math.round(emp.baseSalary * (0.7 + Math.random() * 0.2));
+  for (let i = 0; i < EMPLOYEE_COUNT; i += BATCH_SIZE) {
+    const batch = Array.from({ length: Math.min(BATCH_SIZE, EMPLOYEE_COUNT - i) }, (_, offset) =>
+      buildEmployee(i + offset)
+    );
 
-    await prisma.employeeSalaryHistory.create({
-      data: {
-        employeeId: emp.id,
-        baseSalary: pastSalary,
-        currency: emp.currency,
-        effectiveFrom: pastDate,
-        effectiveTo: emp.createdAt,
-        changeReason: 'Initial onboarding'
-      }
-    });
-
-    await prisma.employeeSalaryHistory.create({
-      data: {
-        employeeId: emp.id,
-        baseSalary: emp.baseSalary,
-        currency: emp.currency,
-        effectiveFrom: emp.createdAt,
-        effectiveTo: null,
-        changeReason: 'Annual adjustment'
-      }
-    });
+    await prisma.employee.createMany({ data: batch });
   }
+
+  console.log(`seeded_employees=${EMPLOYEE_COUNT}`);
 }
 
 main()
@@ -73,8 +54,7 @@ main()
     await prisma.$disconnect();
   })
   .catch(async (error) => {
-    // eslint-disable-next-line no-console
     console.error(error);
     await prisma.$disconnect();
-    process.exit(1);
+    throw error;
   });

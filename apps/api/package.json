@@ -15,7 +15,8 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
-    "worker:payroll": "tsx src/workers/payroll-run.worker.ts"
+    "worker:payroll": "tsx src/workers/payroll-run.worker.ts",
+    "benchmark:employees": "tsx scripts/benchmark-employees-list.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",
