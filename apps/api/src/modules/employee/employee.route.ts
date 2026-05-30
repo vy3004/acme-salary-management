@@ -8,6 +8,7 @@ import {
   getSalaryAtDate,
   getSalaryHistory
 } from './employee-salary-history.service';
+import { importCsv } from '../import/import.service';
 import { AppError, sendError, zodValidationError } from '../../lib/error';
 
 const employeeSalaryHistoryQuerySchema = z.object({
@@ -84,5 +85,20 @@ export async function registerEmployeeRoutes(app: FastifyInstance) {
     }
 
     return updateEmployee(employeeId, parsed.data);
+  });
+
+  app.post('/employees/import', async (request, reply) => {
+    const rawBody = typeof request.body === 'string' ? request.body : '';
+
+    const result = await importCsv(rawBody);
+
+    if (!result.ok) {
+      return sendError(
+        reply,
+        new AppError(400, 'VALIDATION_ERROR', 'CSV import validation failed', result.errors)
+      );
+    }
+
+    return reply.status(result.statusCode).send({ summary: result.summary });
   });
 }
