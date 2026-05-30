@@ -12,11 +12,14 @@
     "lint": "echo 'no-lint-yet'",
     "prisma:generate": "prisma generate",
     "prisma:dbpush": "prisma db push",
-    "prisma:seed": "tsx prisma/seed.ts"
+    "prisma:seed": "tsx prisma/seed.ts",
+    "worker:payroll": "tsx src/workers/payroll-run.worker.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",
+    "bullmq": "^5.77.6",
     "fastify": "^5.0.0",
+    "ioredis": "^5.11.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
