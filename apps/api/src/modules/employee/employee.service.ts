@@ -83,6 +83,30 @@ export async function updateEmployee(
   return updated;
 }
 
+export async function createEmployee(data: {
+  name: string;
+  email: string;
+  department: string;
+  baseSalary: number;
+  currency: string;
+}) {
+  const existing = await prisma.employee.findUnique({ where: { email: data.email } });
+  if (existing) {
+    throw new AppError(409, 'CONFLICT', 'Employee with this email already exists');
+  }
+
+  return prisma.employee.create({ data });
+}
+
+export async function deleteEmployee(id: string) {
+  const existing = await prisma.employee.findUnique({ where: { id } });
+  if (!existing) {
+    throw new AppError(404, 'NOT_FOUND', 'Employee not found');
+  }
+
+  await prisma.employee.delete({ where: { id } });
+}
+
 export async function getEmployeeById(id: string) {
   return prisma.employee.findUnique({
     where: { id },

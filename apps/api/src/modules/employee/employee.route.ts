@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { listEmployees, updateEmployee } from './employee.service';
+import { createEmployee, deleteEmployee, listEmployees, updateEmployee } from './employee.service';
 import { employeeListQuerySchema } from './employee.query.schema';
 import {
   employeeExists,
@@ -85,6 +85,45 @@ export async function registerEmployeeRoutes(app: FastifyInstance) {
     }
 
     return updateEmployee(employeeId, parsed.data);
+  });
+
+  app.post('/employees', async (request, reply) => {
+    const parsed = z.object({
+      name: z.string().trim().min(1),
+      email: z.string().email(),
+      department: z.string().trim().min(1),
+      baseSalary: z.number().int().min(0),
+      currency: z.string().trim().min(1)
+    }).safeParse(request.body);
+
+    if (!parsed.success) {
+      return sendError(reply, zodValidationError(parsed.error));
+    }
+
+    try {
+      const employee = await createEmployee(parsed.data);
+      return reply.status(201).send(employee);
+    } catch (err) {
+      if (err instanceof AppError && err.statusCode === 409) {
+        return sendError(reply, err);
+      }
+      throw err;
+    }
+  });
+
+  app.delete('/employees/:employeeId', async (request, reply) => {
+    const params = request.params as { employeeId?: string };
+    const employeeId = params.employeeId ?? '';
+
+    try {
+      await deleteEmployee(employeeId);
+      return reply.status(204).send();
+    } catch (err) {
+      if (err instanceof AppError && err.statusCode === 404) {
+        return sendError(reply, err);
+      }
+      throw err;
+    }
   });
 
   app.post('/employees/import', async (request, reply) => {
