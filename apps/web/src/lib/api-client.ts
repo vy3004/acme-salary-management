@@ -43,3 +43,35 @@ export async function fetchEmployees(params: {
 
   return response.json() as Promise<EmployeeListResponse>
 }
+
+
+export type PayrollRun = {
+  id: string
+  periodMonth: number
+  periodYear: number
+  status: 'queued' | 'running' | 'done' | 'failed'
+}
+
+export async function createPayrollRun(input: { periodMonth: number; periodYear: number }): Promise<PayrollRun> {
+  const response = await fetch('/api/payroll-runs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to create payroll run')
+  }
+
+  return response.json() as Promise<PayrollRun>
+}
+
+export async function fetchPayrollRun(runId: string): Promise<PayrollRun> {
+  const response = await fetch(`/api/payroll-runs/${runId}`)
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch payroll run detail')
+  }
+
+  return response.json() as Promise<PayrollRun>
+}

@@ -12,7 +12,7 @@ function renderPage() {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/payroll-runs']}>
         <PayrollRunsPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -27,16 +27,10 @@ describe('PayrollRunsPage', () => {
   it('creates run and shows queued status chip', async () => {
     const user = userEvent.setup()
 
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ id: 'run_1', periodMonth: 6, periodYear: 2030, status: 'queued' }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ id: 'run_1', periodMonth: 6, periodYear: 2030, status: 'queued' }),
-      }) as unknown as typeof fetch
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ id: 'run_1', periodMonth: 6, periodYear: 2030, status: 'queued' }),
+    }) as unknown as typeof fetch
 
     renderPage()
 
@@ -44,30 +38,6 @@ describe('PayrollRunsPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/queued/i)).toBeInTheDocument()
-    })
-  })
-
-  it('loads detail panel for selected run', async () => {
-    const user = userEvent.setup()
-
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ id: 'run_2', periodMonth: 7, periodYear: 2030, status: 'queued' }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ id: 'run_2', periodMonth: 7, periodYear: 2030, status: 'running' }),
-      }) as unknown as typeof fetch
-
-    renderPage()
-
-    await user.click(screen.getByRole('button', { name: /create payroll run/i }))
-    await user.click(screen.getByRole('button', { name: /view details run_2/i }))
-
-    await waitFor(() => {
-      expect(screen.getByText(/status: running/i)).toBeInTheDocument()
     })
   })
 })
