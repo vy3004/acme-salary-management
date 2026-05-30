@@ -12,6 +12,7 @@ model Employee {
   name       String
   email      String @unique
   department String
+  country    String @default("VN")
   baseSalary Int
   currency   String
 
@@ -23,6 +24,7 @@ model Employee {
   salaryHistory EmployeeSalaryHistory[]
 
   @@index([department])
+  @@index([country])
   @@index([name])
   @@index([baseSalary])
 }
