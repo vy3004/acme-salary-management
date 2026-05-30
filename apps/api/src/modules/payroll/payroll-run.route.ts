@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { AppError, sendError, zodValidationError } from '../../lib/error';
+import type { PayrollRunQueue } from './payroll-run.queue';
 import { createPayrollRun, getPayrollRunById, processPayrollRun } from './payroll-run.service';
 
 const createPayrollRunBodySchema = z.object({
@@ -8,7 +9,10 @@ const createPayrollRunBodySchema = z.object({
   periodYear: z.number().int().min(2020).max(2100)
 });
 
-export async function registerPayrollRunRoutes(app: FastifyInstance) {
+export async function registerPayrollRunRoutes(
+  app: FastifyInstance,
+  deps: { payrollRunQueue: PayrollRunQueue }
+) {
   app.post('/payroll-runs', async (request, reply) => {
     const parsed = createPayrollRunBodySchema.safeParse(request.body);
 
@@ -16,7 +20,7 @@ export async function registerPayrollRunRoutes(app: FastifyInstance) {
       return sendError(reply, zodValidationError(parsed.error));
     }
 
-    const run = await createPayrollRun(parsed.data);
+    const run = await createPayrollRun(parsed.data, deps.payrollRunQueue);
 
     return reply.status(202).send(run);
   });

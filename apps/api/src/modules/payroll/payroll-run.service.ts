@@ -1,19 +1,26 @@
 import { prisma } from '../../lib/prisma';
 import { AppError } from '../../lib/error';
+import type { PayrollRunQueue } from './payroll-run.queue';
 
 export interface CreatePayrollRunInput {
   periodMonth: number;
   periodYear: number;
 }
 
-export async function createPayrollRun(input: CreatePayrollRunInput) {
-  return prisma.payrollRun.create({
+export async function createPayrollRun(
+  input: CreatePayrollRunInput,
+  queue: PayrollRunQueue
+) {
+  const run = await prisma.payrollRun.create({
     data: {
       periodMonth: input.periodMonth,
       periodYear: input.periodYear,
       status: 'queued'
     }
   });
+
+  await queue.enqueue(run.id);
+  return run;
 }
 
 export async function getPayrollRunById(id: string) {
