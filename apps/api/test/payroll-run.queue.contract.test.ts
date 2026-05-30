@@ -4,6 +4,23 @@ import type { FastifyInstance } from 'fastify';
 
 let app: FastifyInstance;
 
+async function waitForRunStatus(runId: string, terminal: string[], timeoutMs = 4000) {
+  const start = Date.now();
+
+  while (Date.now() - start < timeoutMs) {
+    const fetched = await request(app.server).get(`/payroll-runs/${runId}`);
+    expect(fetched.status).toBe(200);
+
+    if (terminal.includes(fetched.body.status)) {
+      return fetched.body.status as string;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+
+  throw new Error(`Timed out waiting for status in [${terminal.join(', ')}]`);
+}
+
 beforeAll(async () => {
   const { buildApp } = await import('../src/app');
   app = await buildApp();
@@ -24,19 +41,9 @@ describe('Payroll run queue worker lifecycle — contract', () => {
     expect(created.status).toBe(202);
     expect(created.body.status).toBe('queued');
 
-    const processRes = await request(app.server)
-      .post(`/payroll-runs/${created.body.id}/process`)
-      .send({ mode: 'success' });
+    const finalStatus = await waitForRunStatus(created.body.id, ['done', 'failed']);
 
-    expect(processRes.status).toBe(200);
-    expect(processRes.body).toMatchObject({
-      id: created.body.id,
-      status: 'done'
-    });
-
-    const fetched = await request(app.server).get(`/payroll-runs/${created.body.id}`);
-    expect(fetched.status).toBe(200);
-    expect(fetched.body.status).toBe('done');
+    expect(finalStatus).toBe('done');
   });
 
   it('transitions queued -> running -> failed when worker fails processing', async () => {
@@ -48,18 +55,8 @@ describe('Payroll run queue worker lifecycle — contract', () => {
     expect(created.status).toBe(202);
     expect(created.body.status).toBe('queued');
 
-    const processRes = await request(app.server)
-      .post(`/payroll-runs/${created.body.id}/process`)
-      .send({ mode: 'fail' });
+    const finalStatus = await waitForRunStatus(created.body.id, ['done', 'failed']);
 
-    expect(processRes.status).toBe(200);
-    expect(processRes.body).toMatchObject({
-      id: created.body.id,
-      status: 'failed'
-    });
-
-    const fetched = await request(app.server).get(`/payroll-runs/${created.body.id}`);
-    expect(fetched.status).toBe(200);
-    expect(fetched.body.status).toBe('failed');
+    expect(finalStatus).toBe('failed');
   });
 });
